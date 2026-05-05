@@ -107,7 +107,7 @@ $link-color:       --scheme(var(--primary), tint(var(--primary), 14%));
 $link-hover-color: --scheme(var(--primary), tint(var(--primary), 14%));
 
 $text-selection-color: inherit;
-$text-selection-bg:    --scheme(var(--primary-light), alpha(var(--primary), 35%));
+$text-selection-bg:    --scheme(var(--primary-light), alpha(var(--primary), 45%));
 
 $hr-border: --scheme(var(--light-3), var(--dark-1));
 
@@ -395,6 +395,9 @@ $slider-value-color:                    --scheme(var(--light-6), var(--dark-8));
 $slider-overlay-value-color:            --scheme(var(--light-10), var(--dark-9));
 $slider-focus-bg:                       --scheme(var(--primary), var(--primary));
 $slider-overlay-focus-bg:               --scheme(var(--primary-overlay), var(--primary-overlay));
+$form-slider-range-bg:                  --scheme(var(--light-3), var(--dark-5)); // Light: $input-border
+$form-slider-range-focus-bg:            $text-selection-bg;
+$form-slider-handle-bg:                 --scheme(tint(var(--primary), 50%), alpha(var(--primary), 50%));
 
 // Esper
 $esper-bg:                               --scheme(shade(var(--light-1), 4%),             var(--dark-1));
