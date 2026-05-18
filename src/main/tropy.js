@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { v1 as uuid } from 'uuid'
+import { randomUUID as uuid } from 'node:crypto'
 
 import {
   app,
@@ -11,7 +11,6 @@ import {
   ipcMain as ipc,
   nativeTheme,
   BrowserWindow,
-  session,
   systemPreferences as prefs
 } from 'electron'
 
@@ -101,7 +100,6 @@ export class Tropy extends EventEmitter {
     this.listen()
     this.wm.start()
     await this.api.start()
-    // await this.loadDevToolExtensions()
     shell.start()
   }
 
@@ -320,7 +318,14 @@ export class Tropy extends EventEmitter {
 
   async restore () {
     this.state = await this.migrate(
-      await this.store.load('state.json', Tropy.defaults))
+      await this.store.load('state.json', {
+        defaults: Tropy.defaults
+      }))
+
+    this.safe = await this.store.load('safe.json.enc', {
+      defaults: {},
+      secure: true
+    })
 
     await Promise.all([
       this.load(),
@@ -371,7 +376,11 @@ export class Tropy extends EventEmitter {
 
     if (this.state != null) {
       this.state.lastDefaultPath = dialog.lastDefaultPath
-      this.store.save.sync('state.json', this.state)
+      this.store.save('state.json', this.state)
+    }
+
+    if (this.safe != null) {
+      this.store.save('safe.json.enc', this.safe, { secure: true })
     }
 
     return this
@@ -814,10 +823,6 @@ export class Tropy extends EventEmitter {
 
     this.on('app:open-license', () => {
       shell.open('https://tropy.org/license')
-    })
-
-    this.on('app:donate', () => {
-      shell.open('https://tropy.org/donate')
     })
 
     this.on('app:search-issues', () => {
@@ -1284,21 +1289,6 @@ export class Tropy extends EventEmitter {
 
   setTags (tags, win = BrowserWindow.getFocusedWindow()) {
     return T.set(win, tags)
-  }
-
-  async loadDevToolExtensions () {
-    try {
-      let extensions = join(this.opts.data, 'extensions')
-
-      for (let id of await fs.promises.readdir(extensions)) {
-        session
-          .defaultSession
-          .loadExtension(join(extensions, id), { allowFileAccess: true })
-      }
-    } catch (err) {
-      if (err.code !== 'ENOENT')
-        warn({ err }, 'failed loading devtool extensions!')
-    }
   }
 
   get dict () {

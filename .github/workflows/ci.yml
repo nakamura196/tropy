@@ -59,7 +59,7 @@ jobs:
       - name: Install NPM modules
         run: npm clean-install --no-progress --ignore-scripts
       - name: Install Electron
-        run: npm rebuild electron
+        run: npx electron --no-sandbox -v
 
       - name: Install system libvips
         if: runner.os == 'Linux' && matrix.tag == 'libvips'
@@ -89,7 +89,7 @@ jobs:
       - name: Create production bundle
         run: npm run rollup
         env:
-          npm_package_config_node_gyp_arch: ${{ matrix.arch }}
+          TROPY_TARGET_ARCH: ${{ matrix.arch }}
 
       - name: Run tests
         if: runner.os != 'Linux'

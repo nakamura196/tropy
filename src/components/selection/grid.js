@@ -1,130 +1,139 @@
-import React from 'react'
-import { SelectionIterator } from './iterator.js'
+import { memo, useMemo, useRef } from 'react'
+import { useSelector } from 'react-redux'
+import { DND } from '../dnd.js'
+import { useEvent } from '../../hooks/use-event.js'
+import { useDropOutside } from '../../hooks/use-drop-outside.js'
+import { useKeyMap } from '../../hooks/use-keymap.js'
+import { useNavKeys } from '../../hooks/use-nav-keys.js'
 import { SelectionTile } from './tile.js'
-import cx from 'classnames'
-import { match } from '../../keymap.js'
-import { indexOf, sanitize } from '../../common/collection.js'
+import { adjacent, move } from '../../common/util.js'
 import { TABS } from '../../constants/index.js'
+import cx from 'classnames'
 
+export const SelectionGrid = memo(({
+  cols,
+  isDisabled,
+  onBlur,
+  onContextMenu,
+  onDelete,
+  onItemOpen,
+  onRotate,
+  onSelect,
+  onSort,
+  photo,
+  selections,
+  size
+}) => {
+  let active = useSelector(state => state.nav.selection)
 
-class SelectionGrid extends SelectionIterator {
-  container = React.createRef()
+  let container = useRef()
+  let isSortable = !isDisabled && selections.length > 1
 
-  get style () {
-    const { cols } = this.props
+  let style = useMemo(() => ({
+    gridTemplateColumns: `repeat(${cols}, ${cols}fr)`
+  }), [cols])
 
-    return {
-      gridTemplateColumns: `repeat(${cols}, ${cols}fr)`
-    }
-  }
+  let handleDropSelection = useEvent(({ id, to, offset }) => {
+    onSort({ photo: photo.id, selections: move(photo.selections, id, to, offset) })
+  })
 
-  get current () {
-    return this.next(0)
-  }
-
-  next (offset = 1) {
-    let { active, selections } = this.props
-
-    if (active != null)
-      return selections[sanitize(
-        selections.length,
-        indexOf(selections, active) + offset,
-        'bounds')]
-    else
-      return this.first()
-  }
-
-  prev (offset = 1) {
-    if (this.props.active != null)
-      return this.next(-offset)
-    else
-      return this.last()
-  }
-
-  first () {
-    return this.props.selections[0]
-  }
-
-  last () {
-    return this.props.selections[this.props.selections.length - 1]
-  }
-
-  delete (selection) {
+  let select = useEvent((selection) => {
     if (selection != null) {
-      this.props.onDelete({
-        id: this.props.photo.id,
+      onSelect({
+        id: photo.id,
+        item: photo.item,
         selection: selection.id
       })
     }
-  }
+  })
 
-  handleKeyDown = (event) => {
-    switch (match(this.props.keymap, event)) {
-      case 'left':
-        this.select(this.prev())
-        break
-      case 'right':
-        this.select(this.next())
-        break
-      case 'up':
-        this.select(this.prev(this.props.cols))
-        break
-      case 'down':
-        this.select(this.next(this.props.cols))
-        break
-      case 'first':
-        this.select(this.first())
-        break
-      case 'last':
-        this.select(this.last())
-        break
-      case 'open':
-        this.open(this.current)
-        break
-      case 'delete':
-        this.delete(this.current)
-        this.select(this.next() || this.prev())
-        break
-      case 'rotateLeft':
-        this.props.onRotate(-90)
-        break
-      case 'rotateRight':
-        this.props.onRotate(90)
-        break
-      default:
-        return
+  let open = useEvent((selection) => {
+    if (selection != null) {
+      onItemOpen({
+        id: photo.id,
+        item: photo.item,
+        selection: selection.id
+      })
     }
+  })
 
-    event.preventDefault()
-    event.stopPropagation()
-    event.nativeEvent.stopImmediatePropagation()
-  }
+  let getAdjacent = useEvent((selection) =>
+    adjacent(selections, selection).map(s => s.id))
 
+  let { current, next, prev } = useNavKeys(selections, active)
 
-  render () {
-    return this.connect(
-      <ul
-        ref={this.container}
-        className={cx('selection-grid', { over: this.props.isOver })}
-        style={this.style}
-        tabIndex={TABS.SelectionGrid}
-        onBlur={this.props.onBlur}
-        onKeyDown={this.handleKeyDown}>
-        {this.map(({ selection, ...props }) => (
-          <SelectionTile
-            {...props}
-            key={selection.id}
-            isSelected={false}
-            onContextMenu={this.props.onContextMenu}
-            selection={selection}/>
-        ))}
-      </ul>
-    )
-  }
-}
+  let handleKeyDown = useKeyMap('SelectionGrid', {
+    left () {
+      select(prev())
+    },
+    right () {
+      select(next())
+    },
+    up () {
+      select(prev(cols))
+    },
+    down () {
+      select(next(cols))
+    },
+    first () {
+      select(selections[0])
+    },
+    last () {
+      select(selections.at(-1))
+    },
+    open () {
+      open(current())
+    },
+    delete () {
+      let c = current()
+      if (c != null) {
+        onDelete({ id: photo.id, selection: c.id })
+        select(next() || prev())
+      }
+    },
+    rotateLeft () {
+      onRotate(-90)
+    },
+    rotateRight () {
+      onRotate(90)
+    }
+  })
 
-const SelectionGridContainer = SelectionGrid.asDropTarget()
+  let canDrop = useEvent((item) =>
+    photo.id === item.photo)
 
-export {
-  SelectionGridContainer as SelectionGrid
-}
+  let [{ isOver }, drop] = useDropOutside({
+    type: DND.SELECTION,
+    canDrop,
+    items: photo.selections,
+    onDrop: handleDropSelection
+  })
+
+  return (
+    <ul
+      ref={isSortable ? drop(container) : container}
+      className={cx('selection-grid', { over: isOver })}
+      style={style}
+      tabIndex={TABS.SelectionGrid}
+      onBlur={onBlur}
+      onKeyDown={handleKeyDown}>
+      {selections.map((selection, index) => (
+        <SelectionTile
+          key={selection.id}
+          getAdjacent={getAdjacent}
+          isActive={active === selection.id}
+          isDisabled={isDisabled}
+          isLast={index === selections.length - 1}
+          isSortable={isSortable}
+          isVertical={!(cols > 1)}
+          onContextMenu={onContextMenu}
+          onDrop={handleDropSelection}
+          onItemOpen={open}
+          onSelect={select}
+          photo={photo}
+          selection={selection}
+          size={size}/>
+      ))}
+    </ul>
+  )
+})

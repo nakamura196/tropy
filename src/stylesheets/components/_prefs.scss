@@ -12,15 +12,8 @@
 
   .titlebar {
     height: zoom($toolbar-frameless-height-sm);
-
-    .darwin &, // Safeguard
-    .linux & {
-      color: $prefs-title-color;
-    }
-
-    .darwin.is-blurred & { // Safeguard
-      background-color: $prefs-titlebar-blurred-bg;
-    }
+    color: $prefs-title-color;
+    background-color: $prefs-titlebar-blurred-bg;
 
     .toolbar-center {
       flex: 1 1 0;
@@ -69,8 +62,11 @@
     border-radius: $border-radius-small;
 
     &.active {
-      color: $prefs-pane-toggle-active-color;
-      background-color: $prefs-pane-toggle-active-bg;
+      @extend %list-active;
+
+      .prefs-nav:focus :is(&) {
+        @extend %list-focus;
+      }
     }
 
     .icon {

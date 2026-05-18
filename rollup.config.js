@@ -23,8 +23,7 @@ const NODE_ENV = process.env.NODE_ENV || 'production'
 
 const { platform } = process
 const arch =
-  process.env.npm_config_arch ||
-  process.env.npm_package_config_node_gyp_arch ||
+  process.env.TROPY_TARGET_ARCH ||
   process.arch
 
 const platformId = `${platform}-${arch}`
@@ -57,6 +56,10 @@ const IGNORE_WARNINGS = {
   ].some(id => warning.ids.includes(id)),
 
   UNUSED_EXTERNAL_IMPORT: true,
+
+  MODULE_LEVEL_DIRECTIVE: (warning) => [
+    resolve('node_modules/react-intl/index.js'),
+  ].includes(warning.id),
 
   THIS_IS_UNDEFINED: (warning) =>
     (/this && this\.__/).test(warning.frame)

@@ -1,56 +1,85 @@
 import { useSelector } from 'react-redux'
-import { ListNode, NewListNode } from './node.js'
-import { Collapse } from '../fx.js'
+import { useEvent } from '../../hooks/use-event.js'
+import { ListNode } from './node.js'
+import { Tree } from '../tree/tree.js'
 import { getListHoldIndex } from '../../selectors/index.js'
 
-const hasNewListNode = (edit, parent) =>
-  edit && edit.id == null && edit.parent === parent
-
 export const ListTree = ({
-  depth = 0,
   lists = {},
-  minDropDepth = 0,
   parent,
-  ...props
+  isReadOnly,
+  selection,
+  onClick,
+  onCollapse,
+  onContextMenu,
+  onDropFiles,
+  onDropItems,
+  onEditCancel,
+  onExpand,
+  onMove,
+  onSave
 }) => {
+  let edit = useSelector(state => state.edit.list)
   let holdIndex = useSelector(getListHoldIndex)
   let expanded = useSelector(state => state.sidebar.expand)
 
+  let handleDrop = useEvent((...args) => {
+    onMove(...args)
+  })
+
+  let handleDropOutside = useEvent((drop) => {
+    let target = lists[drop.parent]
+    let prev
+
+    for (let dd = drop.depth; dd > 0 && target.parent != null; --dd) {
+      prev = target.id
+      target = lists[target.parent]
+      if (target.children.at(-1) !== prev) break
+    }
+
+    let idx = (prev == null)
+      ? target.children.length
+      : target.children.indexOf(prev) + 1
+
+    let pos = target.children.indexOf(drop.id)
+    if (pos >= 0 && pos < idx) idx--
+
+    onMove({
+      id: drop.id,
+      parent: target.id
+    }, { idx })
+  })
+
   return (
-    <ol className="list-tree">
-      {parent.children.map((id, idx, all) => {
-        if (!(id in lists)) return null
-
-        let list = lists[id]
-        let newListNode = hasNewListNode(props.edit, id)
-        let isExpandable = newListNode || list.children.length > 0
-        let isExpanded = newListNode || expanded[id]
-
-        return (
-          <ListNode
-            {...props}
-            key={id}
-            list={list}
-            lists={lists}
-            depth={depth}
-            minDropDepth={minDropDepth}
-            isSelected={props.selection === id}
-            isExpandable={isExpandable}
-            isExpanded={isExpandable && isExpanded}
-            isEditing={props.edit?.id === id}
-            isHolding={holdIndex[id]}
-            isLast={idx === all.length - 1}
-            position={idx}/>)
-      })}
-      <Collapse
-        tagName="li"
-        className="list-node"
-        in={hasNewListNode(props.edit, parent.id)}>
-        <NewListNode
-          parent={props.edit?.parent}
-          onCancel={props.onEditCancel}
-          onSave={props.onSave}/>
-      </Collapse>
-    </ol>
+    <Tree
+      className="list-tree"
+      nodes={lists}
+      root={parent}
+      edit={edit}
+      expanded={expanded}
+      onCollapse={onCollapse}
+      onEditCancel={onEditCancel}
+      onExpand={onExpand}
+      onSave={onSave}>
+      {(list, treeProps, renderChildren) => (
+        <ListNode
+          key={list.id}
+          {...treeProps}
+          isHolding={holdIndex[list.id]}
+          isReadOnly={isReadOnly}
+          isSelected={selection === list.id}
+          list={list}
+          onClick={onClick}
+          onContextMenu={onContextMenu}
+          onDrop={handleDrop}
+          onDropFiles={onDropFiles}
+          onDropItems={onDropItems}
+          onDropOutside={handleDropOutside}
+          onEditCancel={onEditCancel}
+          onSave={onSave}>
+          {renderChildren}
+        </ListNode>
+      )}
+    </Tree>
   )
 }

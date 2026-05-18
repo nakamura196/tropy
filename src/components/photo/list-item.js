@@ -1,7 +1,7 @@
 import { Editable } from '../editable.js'
 import { createClickHandler } from '../util.js'
 import { PhotoIterable } from './iterable.js'
-import { SelectionList } from '../selection/index.js'
+import { SelectionList } from '../selection/list.js'
 import { pluck } from '../../common/util.js'
 import { TYPE } from '../../constants/index.js'
 import cx from 'classnames'
@@ -84,9 +84,6 @@ class PhotoListItem extends PhotoIterable {
 
     return (
       <SelectionList
-        active={this.props.selection}
-        data={this.props.data}
-        edit={this.props.edit.selection}
         isDisabled={this.props.isDisabled}
         isItemOpen={this.props.isItemOpen}
         onChange={this.props.onChange}

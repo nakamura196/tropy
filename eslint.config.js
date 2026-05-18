@@ -8,14 +8,6 @@ export default [
   js.configs.recommended,
 
   {
-    // TODO remove in ESLint 10+ (parser will support it)
-    ignores: [
-      'scripts/db.js',
-      'src/common/release.js'
-    ]
-  },
-
-  {
     files: ['**/*.js'],
     languageOptions: {
       sourceType: 'module',
@@ -95,6 +87,20 @@ export default [
         F: false,
         ...globals.mocha,
         ...globals.chai
+      }
+    },
+    rules: {
+      'no-unused-expressions': 0
+    }
+  },
+
+  {
+    files: ['test/wdio/**/*.js'],
+    languageOptions: {
+      globals: {
+        $: false,
+        $$: false,
+        browser: false
       }
     },
     rules: {

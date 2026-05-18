@@ -176,10 +176,10 @@ class ProjectSidebar extends React.PureComponent {
     this.props.onItemDelete(items.map(it => it.id))
   }
 
-  handleListClick = (list) => {
-    if (!this.handleListSelect(list.id)) {
+  handleListClick = (id) => {
+    if (!this.handleListSelect(id)) {
       if (!this.hasFocusChanged()) {
-        this.props.onEdit({ list: { id: list.id } })
+        this.props.onEdit({ list: { id } })
       }
     }
   }
@@ -266,7 +266,6 @@ class ProjectSidebar extends React.PureComponent {
                   <ListTree
                     parent={root}
                     lists={this.props.lists}
-                    edit={this.props.edit.list}
                     isReadOnly={this.props.project.isReadOnly}
                     selection={this.props.list}
                     onContextMenu={this.handleContextMenu}

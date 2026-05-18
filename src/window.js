@@ -5,10 +5,9 @@ import { basename, join } from 'node:path'
 import { warn } from './common/log.js'
 import { darwin, linux } from './common/os.js'
 import { Plugins } from './common/plugins.js'
-import { delay } from './common/util.js'
+import { debounce, delay } from './common/util.js'
 import ARGS, { update } from './args.js'
 import { StyleSheet } from './res.js'
-import debounce from 'lodash.debounce'
 import * as dialog from './dialog.js'
 import * as json from './common/json.js'
 import * as sharp from './image/sharp.js'
@@ -50,6 +49,11 @@ export class Window extends EventEmitter {
 
   unloaders = []
 
+  state = {
+    isDragging: false
+  }
+
+
   constructor () {
     if (instance) {
       throw Error('window singleton instance already exists')
@@ -69,6 +73,7 @@ export class Window extends EventEmitter {
         this.handleIpcEvents()
         this.handleEditorCommands()
         this.handleModifierKeys()
+        this.handleDragEvents()
         this.handleMouseButtons()
         this.handleUncaughtExceptions()
 
@@ -290,6 +295,23 @@ export class Window extends EventEmitter {
     on(window, 'blur', up, { passive: true })
   }
 
+  handleDragEvents () {
+    on(window, 'dragstart', () => {
+      this.state.isDragging = true
+    }, { passive: true, capture: true })
+    on(window, 'dragend', () => {
+      this.state.isDragging = false
+    }, { passive: true, capture: true })
+    on(window, 'dragenter', () => {
+      this.toggle('focus')
+    }, { passive: true, capture: true })
+    on(window, 'dragleave', () => {
+      if (!(this.state.isDragging || document.hasFocus())) {
+        this.toggle('blur')
+      }
+    }, { passive: true, capture: true })
+  }
+
   handleMouseButtons () {
     on(document, 'mousedown', event => {
       if (!event.defaultPrevented) {
@@ -351,13 +373,18 @@ export class Window extends EventEmitter {
     ])
   }
 
+  handleBlur = debounce(() => {
+    toggle(this.html, 'is-blurred', !this.state.isDragging)
+  }, linux ? 250 : 0)
+
   toggle (state, ...args) {
     switch (state) {
       case 'focus':
+        this.handleBlur.cancel()
         toggle(this.html, 'is-blurred', false)
         break
       case 'blur':
-        toggle(this.html, 'is-blurred', true)
+        this.handleBlur()
         break
       case 'maximize':
         toggle(this.html, 'is-maximized', true)
